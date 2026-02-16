@@ -9,6 +9,7 @@ import { isBandAxisData } from '../../interfaces.js';
 import { TextDimensionCalculatorWithFont } from '../../textDimensionCalculator.js';
 import { BandAxis } from './bandAxis.js';
 import { LinearAxis } from './linearAxis.js';
+import { LogAxis } from './logAxis.js';
 
 export type AxisPosition = 'left' | 'right' | 'top' | 'bottom';
 
@@ -33,6 +34,15 @@ export function getAxis(
       axisConfig,
       axisThemeConfig,
       data.categories,
+      data.title,
+      textDimensionCalculator
+    );
+  }
+  if (data.scaleType === 'log') {
+    return new LogAxis(
+      axisConfig,
+      axisThemeConfig,
+      [data.min, data.max],
       data.title,
       textDimensionCalculator
     );

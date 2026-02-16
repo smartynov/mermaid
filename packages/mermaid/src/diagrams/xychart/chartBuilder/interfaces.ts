@@ -29,6 +29,7 @@ export type SimplePlotDataType = [string, number][];
 
 export interface LinePlotData {
   type: 'line';
+  title: string;
   strokeFill: string;
   strokeWidth: number;
   data: SimplePlotDataType;
@@ -36,6 +37,7 @@ export interface LinePlotData {
 
 export interface BarPlotData {
   type: 'bar';
+  title: string;
   fill: string;
   data: SimplePlotDataType;
 }
@@ -57,6 +59,7 @@ export interface LinearAxisDataType {
   title: string;
   min: number;
   max: number;
+  scaleType?: 'linear' | 'log';
 }
 
 export type AxisDataType = LinearAxisDataType | BandAxisDataType;

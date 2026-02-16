@@ -234,6 +234,68 @@ export const draw = (txt: string, id: string, _version: string, diagObj: Diagram
         break;
     }
   }
+
+  // Render legend for plots that have titles
+  const plots = db.getXYChartData().plots;
+  const legendItems = plots.filter((p) => p.title);
+  if (legendItems.length > 0) {
+    const legendFontSize = 12;
+    const itemHeight = 18;
+    const indicatorWidth = 20;
+    const indicatorGap = 6;
+    const legendPadding = 8;
+    const charWidth = legendFontSize * 0.6;
+    const maxLabelWidth = Math.max(...legendItems.map((p) => p.title.length * charWidth));
+    const legendWidth = indicatorWidth + indicatorGap + maxLabelWidth + legendPadding * 2;
+    const legendHeight = legendItems.length * itemHeight + legendPadding * 2;
+    const legendX = chartConfig.width - legendWidth - 10;
+    const legendY = 10;
+
+    const legendGroup = group.append('g').attr('class', 'legend');
+    legendGroup
+      .append('rect')
+      .attr('x', legendX)
+      .attr('y', legendY)
+      .attr('width', legendWidth)
+      .attr('height', legendHeight)
+      .attr('fill', themeConfig.backgroundColor)
+      .attr('stroke', '#ccc')
+      .attr('stroke-width', 1)
+      .attr('opacity', 0.9);
+
+    legendItems.forEach((plot, i) => {
+      const y = legendY + legendPadding + i * itemHeight;
+      const x = legendX + legendPadding;
+      const color = plot.type === 'line' ? plot.strokeFill : plot.fill;
+      if (plot.type === 'line') {
+        legendGroup
+          .append('line')
+          .attr('x1', x)
+          .attr('y1', y + itemHeight / 2)
+          .attr('x2', x + indicatorWidth)
+          .attr('y2', y + itemHeight / 2)
+          .attr('stroke', color)
+          .attr('stroke-width', 2);
+      } else {
+        legendGroup
+          .append('rect')
+          .attr('x', x)
+          .attr('y', y + 3)
+          .attr('width', indicatorWidth)
+          .attr('height', itemHeight - 6)
+          .attr('fill', color);
+      }
+      legendGroup
+        .append('text')
+        .attr('x', x + indicatorWidth + indicatorGap)
+        .attr('y', y + itemHeight / 2)
+        .attr('dominant-baseline', 'middle')
+        .attr('text-anchor', 'start')
+        .attr('font-size', `${legendFontSize}px`)
+        .attr('fill', themeConfig.titleColor)
+        .text(plot.title);
+    });
+  }
 };
 
 export default {

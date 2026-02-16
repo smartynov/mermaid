@@ -17,6 +17,7 @@ const mockDB: Record<string, Mock<any>> = {
   setXAxisBand: vi.fn(),
   setYAxisTitle: vi.fn(),
   setYAxisRangeData: vi.fn(),
+  setYAxisScaleType: vi.fn(),
   setLineData: vi.fn(),
   setBarData: vi.fn(),
   setAccTitle: vi.fn(),
@@ -441,6 +442,65 @@ describe('Testing xychart jison file', () => {
       { text: 'lineTitle2', type: 'text' },
       [45, 99, 12]
     );
+  });
+
+  describe('xy-pair data', () => {
+    it('parse line data with x:y pairs', () => {
+      const str = 'xychart\nline "Revenue" [5:10, 47:20, 90:30]';
+      expect(parserFnConstructor(str)).not.toThrow();
+      expect(mockDB.setLineData).toHaveBeenCalledWith({ text: 'Revenue', type: 'text' }, [
+        [5, 10],
+        [47, 20],
+        [90, 30],
+      ]);
+    });
+
+    it('parse bar data with x:y pairs', () => {
+      const str = 'xychart\nbar "Sales" [1:100, 2:200, 3:150]';
+      expect(parserFnConstructor(str)).not.toThrow();
+      expect(mockDB.setBarData).toHaveBeenCalledWith({ text: 'Sales', type: 'text' }, [
+        [1, 100],
+        [2, 200],
+        [3, 150],
+      ]);
+    });
+
+    it('parse line data with x:y pairs with decimals', () => {
+      const str = 'xychart\nline [1.5:10.2, 3.7:20.5]';
+      expect(parserFnConstructor(str)).not.toThrow();
+      expect(mockDB.setLineData).toHaveBeenCalledWith({ text: '', type: 'text' }, [
+        [1.5, 10.2],
+        [3.7, 20.5],
+      ]);
+    });
+
+    it('parse line data with x:y pairs with negative values', () => {
+      const str = 'xychart\nline [-5:10, 0:20, 5:-30]';
+      expect(parserFnConstructor(str)).not.toThrow();
+      expect(mockDB.setLineData).toHaveBeenCalledWith({ text: '', type: 'text' }, [
+        [-5, 10],
+        [0, 20],
+        [5, -30],
+      ]);
+    });
+  });
+
+  describe('logarithmic y-axis', () => {
+    it('parse y-axis with log scale and title', () => {
+      const str = 'xychart\ny-axis "Values" log 1 --> 1000\nline [1, 10, 100]';
+      expect(parserFnConstructor(str)).not.toThrow();
+      expect(mockDB.setYAxisTitle).toHaveBeenCalledWith({ text: 'Values', type: 'text' });
+      expect(mockDB.setYAxisScaleType).toHaveBeenCalledWith('log');
+      expect(mockDB.setYAxisRangeData).toHaveBeenCalledWith(1, 1000);
+    });
+
+    it('parse y-axis with log scale without title', () => {
+      const str = 'xychart\ny-axis log 1 --> 10000\nline [1, 100, 10000]';
+      expect(parserFnConstructor(str)).not.toThrow();
+      expect(mockDB.setYAxisTitle).toHaveBeenCalledWith({ text: '', type: 'text' });
+      expect(mockDB.setYAxisScaleType).toHaveBeenCalledWith('log');
+      expect(mockDB.setYAxisRangeData).toHaveBeenCalledWith(1, 10000);
+    });
   });
 
   describe('accessibility', () => {

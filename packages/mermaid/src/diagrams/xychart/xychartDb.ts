@@ -104,8 +104,15 @@ function setYAxisTitle(title: NormalTextType) {
   xyChartData.yAxis.title = textSanitizer(title.text);
 }
 function setYAxisRangeData(min: number, max: number) {
-  xyChartData.yAxis = { type: 'linear', title: xyChartData.yAxis.title, min, max };
+  const scaleType = isLinearAxisData(xyChartData.yAxis) ? xyChartData.yAxis.scaleType : undefined;
+  xyChartData.yAxis = { type: 'linear', title: xyChartData.yAxis.title, min, max, scaleType };
   hasSetYAxis = true;
+}
+
+function setYAxisScaleType(scaleType: string) {
+  if (isLinearAxisData(xyChartData.yAxis)) {
+    xyChartData.yAxis.scaleType = scaleType === 'log' ? 'log' : 'linear';
+  }
 }
 
 // this function does not set `hasSetYAxis` as there can be multiple data so we should calculate the range accordingly
@@ -154,14 +161,50 @@ function transformDataWithoutCategory(data: number[]): SimplePlotDataType {
   return retData;
 }
 
+function transformDataWithXY(data: [number, number][]): SimplePlotDataType {
+  if (data.length === 0) {
+    return [];
+  }
+  // Sort by x value
+  data.sort((a, b) => a[0] - b[0]);
+
+  const xValues = data.map((d) => d[0]);
+  const yValues = data.map((d) => d[1]);
+
+  // Ensure x-axis is linear
+  if (!hasSetXAxis) {
+    const prevMin = isLinearAxisData(xyChartData.xAxis) ? xyChartData.xAxis.min : Infinity;
+    const prevMax = isLinearAxisData(xyChartData.xAxis) ? xyChartData.xAxis.max : -Infinity;
+    setXAxisRangeData(
+      Math.min(prevMin, Math.min(...xValues)),
+      Math.max(prevMax, Math.max(...xValues))
+    );
+  } else if (isBandAxisData(xyChartData.xAxis)) {
+    // Band axis + xy-pairs: convert to linear
+    setXAxisRangeData(Math.min(...xValues), Math.max(...xValues));
+  }
+  if (!hasSetYAxis) {
+    setYAxisRangeFromPlotData(yValues);
+  }
+
+  return data.map(([x, y]) => [x.toString(), y]);
+}
+
+function isXYPairData(data: number[] | [number, number][]): data is [number, number][] {
+  return data.length > 0 && Array.isArray(data[0]);
+}
+
 function getPlotColorFromPalette(plotIndex: number): string {
   return plotColorPalette[plotIndex === 0 ? 0 : plotIndex % plotColorPalette.length];
 }
 
-function setLineData(title: NormalTextType, data: number[]) {
-  const plotData = transformDataWithoutCategory(data);
+function setLineData(title: NormalTextType, data: number[] | [number, number][]) {
+  const plotData = isXYPairData(data)
+    ? transformDataWithXY(data)
+    : transformDataWithoutCategory(data);
   xyChartData.plots.push({
     type: 'line',
+    title: textSanitizer(title.text),
     strokeFill: getPlotColorFromPalette(plotIndex),
     strokeWidth: 2,
     data: plotData,
@@ -169,10 +212,13 @@ function setLineData(title: NormalTextType, data: number[]) {
   plotIndex++;
 }
 
-function setBarData(title: NormalTextType, data: number[]) {
-  const plotData = transformDataWithoutCategory(data);
+function setBarData(title: NormalTextType, data: number[] | [number, number][]) {
+  const plotData = isXYPairData(data)
+    ? transformDataWithXY(data)
+    : transformDataWithoutCategory(data);
   xyChartData.plots.push({
     type: 'bar',
+    title: textSanitizer(title.text),
     fill: getPlotColorFromPalette(plotIndex),
     data: plotData,
   });
@@ -225,6 +271,7 @@ export default {
   setXAxisBand,
   setYAxisTitle,
   setYAxisRangeData,
+  setYAxisScaleType,
   setLineData,
   setBarData,
   setTmpSVGG,

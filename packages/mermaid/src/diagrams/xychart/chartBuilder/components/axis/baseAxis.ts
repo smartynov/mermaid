@@ -65,6 +65,34 @@ export abstract class BaseAxis implements Axis {
     return Math.abs(range[0] - range[1]) / this.getTickValues().length;
   }
 
+  /**
+   * Returns indices of tick values that should have visible labels.
+   * When there are too many labels to fit, shows every Nth label to prevent overlap.
+   */
+  protected getVisibleLabelIndices(): Set<number> | null {
+    const tickValues = this.getTickValues();
+    if (tickValues.length <= 1) {
+      return null; // show all
+    }
+    const range = this.getRange();
+    const availableSpace = Math.abs(range[1] - range[0]);
+    const labelDim = this.getLabelDimension();
+    const isHorizontal = this.axisPosition === 'bottom' || this.axisPosition === 'top';
+    const labelSize = isHorizontal ? labelDim.width : labelDim.height;
+    const spacePerLabel = availableSpace / tickValues.length;
+
+    if (labelSize === 0 || spacePerLabel >= labelSize * 1.1) {
+      return null; // all labels fit
+    }
+
+    const step = Math.ceil((labelSize * 1.1) / spacePerLabel);
+    const result = new Set<number>();
+    for (let i = 0; i < tickValues.length; i += step) {
+      result.add(i);
+    }
+    return result;
+  }
+
   getAxisOuterPadding(): number {
     return this.outerPadding;
   }
@@ -194,24 +222,27 @@ export abstract class BaseAxis implements Axis {
       });
     }
     if (this.showLabel) {
+      const visibleIndices = this.getVisibleLabelIndices();
       drawableElement.push({
         type: 'text',
         groupTexts: ['left-axis', 'label'],
-        data: this.getTickValues().map((tick) => ({
-          text: tick.toString(),
-          x:
-            this.boundingRect.x +
-            this.boundingRect.width -
-            (this.showLabel ? this.axisConfig.labelPadding : 0) -
-            (this.showTick ? this.axisConfig.tickLength : 0) -
-            (this.showAxisLine ? this.axisConfig.axisLineWidth : 0),
-          y: this.getScaleValue(tick),
-          fill: this.axisThemeConfig.labelColor,
-          fontSize: this.axisConfig.labelFontSize,
-          rotation: 0,
-          verticalPos: 'middle',
-          horizontalPos: 'right',
-        })),
+        data: this.getTickValues()
+          .filter((_, i) => !visibleIndices || visibleIndices.has(i))
+          .map((tick) => ({
+            text: tick.toString(),
+            x:
+              this.boundingRect.x +
+              this.boundingRect.width -
+              (this.showLabel ? this.axisConfig.labelPadding : 0) -
+              (this.showTick ? this.axisConfig.tickLength : 0) -
+              (this.showAxisLine ? this.axisConfig.axisLineWidth : 0),
+            y: this.getScaleValue(tick),
+            fill: this.axisThemeConfig.labelColor,
+            fontSize: this.axisConfig.labelFontSize,
+            rotation: 0,
+            verticalPos: 'middle',
+            horizontalPos: 'right',
+          })),
       });
     }
     if (this.showTick) {
@@ -270,23 +301,26 @@ export abstract class BaseAxis implements Axis {
       });
     }
     if (this.showLabel) {
+      const visibleIndices = this.getVisibleLabelIndices();
       drawableElement.push({
         type: 'text',
         groupTexts: ['bottom-axis', 'label'],
-        data: this.getTickValues().map((tick) => ({
-          text: tick.toString(),
-          x: this.getScaleValue(tick),
-          y:
-            this.boundingRect.y +
-            this.axisConfig.labelPadding +
-            (this.showTick ? this.axisConfig.tickLength : 0) +
-            (this.showAxisLine ? this.axisConfig.axisLineWidth : 0),
-          fill: this.axisThemeConfig.labelColor,
-          fontSize: this.axisConfig.labelFontSize,
-          rotation: 0,
-          verticalPos: 'top',
-          horizontalPos: 'center',
-        })),
+        data: this.getTickValues()
+          .filter((_, i) => !visibleIndices || visibleIndices.has(i))
+          .map((tick) => ({
+            text: tick.toString(),
+            x: this.getScaleValue(tick),
+            y:
+              this.boundingRect.y +
+              this.axisConfig.labelPadding +
+              (this.showTick ? this.axisConfig.tickLength : 0) +
+              (this.showAxisLine ? this.axisConfig.axisLineWidth : 0),
+            fill: this.axisThemeConfig.labelColor,
+            fontSize: this.axisConfig.labelFontSize,
+            rotation: 0,
+            verticalPos: 'top',
+            horizontalPos: 'center',
+          })),
       });
     }
     if (this.showTick) {
@@ -346,22 +380,25 @@ export abstract class BaseAxis implements Axis {
       });
     }
     if (this.showLabel) {
+      const visibleIndices = this.getVisibleLabelIndices();
       drawableElement.push({
         type: 'text',
         groupTexts: ['top-axis', 'label'],
-        data: this.getTickValues().map((tick) => ({
-          text: tick.toString(),
-          x: this.getScaleValue(tick),
-          y:
-            this.boundingRect.y +
-            (this.showTitle ? this.titleTextHeight + this.axisConfig.titlePadding * 2 : 0) +
-            this.axisConfig.labelPadding,
-          fill: this.axisThemeConfig.labelColor,
-          fontSize: this.axisConfig.labelFontSize,
-          rotation: 0,
-          verticalPos: 'top',
-          horizontalPos: 'center',
-        })),
+        data: this.getTickValues()
+          .filter((_, i) => !visibleIndices || visibleIndices.has(i))
+          .map((tick) => ({
+            text: tick.toString(),
+            x: this.getScaleValue(tick),
+            y:
+              this.boundingRect.y +
+              (this.showTitle ? this.titleTextHeight + this.axisConfig.titlePadding * 2 : 0) +
+              this.axisConfig.labelPadding,
+            fill: this.axisThemeConfig.labelColor,
+            fontSize: this.axisConfig.labelFontSize,
+            rotation: 0,
+            verticalPos: 'top',
+            horizontalPos: 'center',
+          })),
       });
     }
     if (this.showTick) {

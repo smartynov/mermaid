@@ -37,6 +37,7 @@
 "y-axis"                                  { this.pushState("axis_data"); return "Y_AXIS"; }
 <axis_data>"["                            { this.pushState("axis_band_data"); return 'SQUARE_BRACES_START'; }
 <axis_data>"-->"                          { return 'ARROW_DELIMITER'; }
+<axis_data>"log"                          { return 'LOG'; }
 
 
 "line"                                    { this.pushState("data"); return 'LINE'; }
@@ -111,12 +112,17 @@ statement
   ;
 
 plotData
-  : SQUARE_BRACES_START commaSeparatedNumbers SQUARE_BRACES_END   { $$ = $commaSeparatedNumbers }
+  : SQUARE_BRACES_START plotDataEntries SQUARE_BRACES_END         { $$ = $plotDataEntries }
   ;
 
-commaSeparatedNumbers
-  : NUMBER_WITH_DECIMAL COMMA commaSeparatedNumbers                { $$ = [Number($NUMBER_WITH_DECIMAL), ...$commaSeparatedNumbers] }
-  | NUMBER_WITH_DECIMAL                                           { $$ = [Number($NUMBER_WITH_DECIMAL)] }
+plotDataEntries
+  : plotDataEntry COMMA plotDataEntries                           { $$ = [$1, ...$3] }
+  | plotDataEntry                                                 { $$ = [$1] }
+  ;
+
+plotDataEntry
+  : NUMBER_WITH_DECIMAL COLON NUMBER_WITH_DECIMAL                 { $$ = [Number($1), Number($3)] }
+  | NUMBER_WITH_DECIMAL                                           { $$ = Number($1) }
   ;
 
 parseXAxis
@@ -143,6 +149,8 @@ parseYAxis
   : text                                                      {yy.setYAxisTitle($text);}
   | text yAxisData                                            {yy.setYAxisTitle($text);}
   | yAxisData                                                 {yy.setYAxisTitle({type: "text", text: ""});}
+  | text LOG yAxisData                                        {yy.setYAxisTitle($text); yy.setYAxisScaleType('log');}
+  | LOG yAxisData                                             {yy.setYAxisTitle({type: "text", text: ""}); yy.setYAxisScaleType('log');}
   ;
 
 yAxisData
